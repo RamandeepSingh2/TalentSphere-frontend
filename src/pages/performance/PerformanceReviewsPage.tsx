@@ -184,8 +184,13 @@ export default function PerformanceReviewsPage() {
   }
 
   const filtered = reviews.filter((r) =>
-    !search || r.employeeName?.toLowerCase().includes(search.toLowerCase())
+  !search || (
+    isEmployee()
+      ? r.reviewPeriod?.toLowerCase().includes(search.toLowerCase()) ||
+        r.comments?.toLowerCase().includes(search.toLowerCase())
+      : r.employeeName?.toLowerCase().includes(search.toLowerCase())
   )
+)
 
   const RatingStars = ({ rating }: { rating: number }) => (
     <div className="flex items-center gap-1">

@@ -272,7 +272,6 @@ export default function EmployeesPage() {
             required
             options={[
               { value: 'Active', label: 'Active' },
-              { value: 'OnLeave', label: 'On Leave' },
               { value: 'Inactive', label: 'Inactive' },
               { value: 'Terminated', label: 'Terminated' },
             ]}

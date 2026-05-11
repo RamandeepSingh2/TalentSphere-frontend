@@ -25,7 +25,6 @@ export default function EmployeeDetailPage() {
     const load = async () => {
       setLoading(true)
       try {
-        // If no URL id param, use /me to look up by JWT user ID (avoids UserID vs EmployeeID confusion)
         const emp = id
           ? await employeesApi.getById(parseInt(id))
           : await employeesApi.getMe()
@@ -33,13 +32,12 @@ export default function EmployeeDetailPage() {
         if (!emp) return
         setEmployee(emp)
 
-        // Now use the correct EmployeeID for related data
         const [r, c] = await Promise.allSettled([
           performanceApi.getAll(emp.employeeID),
           careerPlansApi.getByEmployee(emp.employeeID),
         ])
-        if (r.status === 'fulfilled') setReviews(r.value)
-        if (c.status === 'fulfilled') setCareerPlans(c.value)
+        if (r.status === 'fulfilled') setReviews(Array.isArray(r.value) ? r.value : [])
+        if (c.status === 'fulfilled') setCareerPlans(Array.isArray(c.value) ? c.value : [])
       } catch (err: unknown) {
         const status = (err as { response?: { status?: number; data?: { message?: string } } })?.response?.status
         const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message
@@ -66,6 +64,7 @@ export default function EmployeeDetailPage() {
       </button>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
         {/* Profile Card */}
         <div className="card p-6">
           <div className="flex flex-col items-center text-center mb-6">
@@ -107,21 +106,30 @@ export default function EmployeeDetailPage() {
           ) : (
             <div className="space-y-3">
               {reviews.slice(0, 5).map((r) => (
-                <div key={r.reviewID} className="border border-gray-100 dark:border-gray-800 rounded-lg p-3">
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="text-sm font-medium">{format(new Date(r.reviewDate), 'MMM yyyy')}</span>
+                <div key={r.reviewID} className="border border-gray-100 dark:border-gray-800 rounded-lg p-3 space-y-1">
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm font-medium text-gray-900 dark:text-slate-100">
+                      {r.reviewPeriod ?? format(new Date(r.reviewDate), 'MMM yyyy')}
+                    </span>
                     <span className="text-xs bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 px-2 py-0.5 rounded-full font-medium">
                       ★ {r.rating}/5
                     </span>
                   </div>
-                  {r.comments && <p className="text-xs text-gray-500 dark:text-slate-400 line-clamp-2">{r.comments}</p>}
+                  {r.comments && (
+                    <p className="text-xs text-gray-500 dark:text-slate-400 line-clamp-2">{r.comments}</p>
+                  )}
+                  {r.areasToImprove && (
+                    <p className="text-xs text-orange-500 dark:text-orange-400 line-clamp-1">
+                      Improve: {r.areasToImprove}
+                    </p>
+                  )}
                 </div>
               ))}
             </div>
           )}
         </div>
 
-        {/* Career Plans */}
+        {/* Career Plans — uses new fields: goals, targetRole, targetDate, reviewPeriod */}
         <div className="card p-6">
           <h3 className="font-semibold text-gray-900 dark:text-slate-100 mb-4">Career Plans</h3>
           {careerPlans.length === 0 ? (
@@ -129,17 +137,38 @@ export default function EmployeeDetailPage() {
           ) : (
             <div className="space-y-3">
               {careerPlans.map((cp) => (
-                <div key={cp.planID} className="border border-gray-100 dark:border-gray-800 rounded-lg p-3">
-                  <div className="flex justify-between items-center mb-1">
-                    <p className="text-sm font-medium text-gray-900 dark:text-slate-100">{cp.title}</p>
+                <div key={cp.planID} className="border border-gray-100 dark:border-gray-800 rounded-lg p-3 space-y-1">
+                  {/* Target role + status */}
+                  <div className="flex justify-between items-center">
+                    <p className="text-sm font-medium text-gray-900 dark:text-slate-100">
+                      {cp.targetRole ? `→ ${cp.targetRole}` : 'Career Plan'}
+                    </p>
                     <StatusBadge status={cp.status} />
                   </div>
-                  {cp.description && <p className="text-xs text-gray-500 dark:text-slate-400 line-clamp-2">{cp.description}</p>}
+                  {/* Linked review period */}
+                  {cp.reviewPeriod && (
+                    <p className="text-xs text-blue-500 dark:text-blue-400">
+                      Based on: {cp.reviewPeriod} review
+                    </p>
+                  )}
+                  {/* Goals preview */}
+                  {cp.goals && (
+                    <p className="text-xs text-gray-500 dark:text-slate-400 line-clamp-2">
+                      {cp.goals}
+                    </p>
+                  )}
+                  {/* Target date */}
+                  {cp.targetDate && (
+                    <p className="text-xs text-gray-400 dark:text-slate-500">
+                      Target: {format(new Date(cp.targetDate), 'MMM d, yyyy')}
+                    </p>
+                  )}
                 </div>
               ))}
             </div>
           )}
         </div>
+
       </div>
     </div>
   )
